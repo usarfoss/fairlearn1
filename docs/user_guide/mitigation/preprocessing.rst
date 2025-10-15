@@ -249,6 +249,68 @@ not provided, the classification error term will not be included in the loss fun
     >>> X_test_transformed = prl.transform(X_test)
 
 
+.. _optimized_preprocessing:
+
+Optimized Preprocessing
+-----------------------
+
+The :class:`OptimizedPreprocessing` algorithm implements the method described in
+"Optimized Pre-Processing for Discrimination Prevention" by Calmon et al. :footcite:`calmon2017optimized`.
+This algorithm transforms the dataset to achieve demographic parity while minimizing
+individual distortions.
+
+The algorithm works by finding an optimal probabilistic transformation that maps
+the original data distribution to a new distribution that satisfies fairness
+constraints. The optimization problem balances two objectives:
+
+1. **Fairness constraint**: Ensures demographic parity by constraining the difference
+   in positive prediction rates between sensitive groups to be within :math:`\epsilon`.
+
+2. **Distortion minimization**: Minimizes the expected individual distortion,
+   measured as the expected distance between original and transformed data points.
+
+Mathematically, the algorithm solves:
+
+.. math::
+
+    \min_{P(X',Y',S'|X,Y,S)} \mathbb{E}[d(X, X')]
+
+subject to:
+
+.. math::
+
+    |P(Y'=1|S'=0) - P(Y'=1|S'=1)| \leq \epsilon
+
+where :math:`d(\cdot, \cdot)` is a distance function measuring individual distortion,
+and :math:`P(X',Y',S'|X,Y,S)` is the probabilistic transformation.
+
+In the example below, we demonstrate the :code:`OptimizedPreprocessing` on a
+synthetic dataset:
+
+.. doctest:: mitigation_preprocessing
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> from fairlearn.preprocessing import OptimizedPreprocessing
+    >>> from sklearn.datasets import make_classification
+    >>> import numpy as np
+    >>> X, y = make_classification(n_samples=100, n_features=4, n_classes=2, random_state=42)
+    >>> sensitive_features = np.random.randint(0, 2, size=100)
+    >>> op = OptimizedPreprocessing(epsilon=0.05, random_state=42)
+    >>> op.fit(X, y, sensitive_features=sensitive_features)
+    OptimizedPreprocessing(random_state=42)
+    >>> X_transformed = op.transform(X)
+    >>> print(f"Original shape: {X.shape}, Transformed shape: {X_transformed.shape}")
+    Original shape: (100, 4), Transformed shape: (100, 4)
+
+The :code:`epsilon` parameter controls the fairness-utility trade-off. Smaller values
+of :code:`epsilon` enforce stricter fairness constraints but may result in higher
+distortion. The algorithm uses constrained optimization to find the optimal
+transformation that satisfies the fairness constraint while minimizing distortion.
+
+Note that this preprocessing method requires both the target variable :code:`y` and
+sensitive features during fitting, as it needs to learn the joint distribution
+:math:`P(X,Y,S)` to construct the optimal transformation.
+
 References
 ----------
 
