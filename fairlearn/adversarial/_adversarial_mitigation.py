@@ -386,15 +386,8 @@ class _AdversarialFairness(BaseEstimator):
 
         self._set_predictor_function()
 
-        # Initialize backend
-        # here, losses and optimizers are also set up.
-        self.backendEngine_ = self.backend_(self, X, y, A)
-
-        # Sklearn-parameters
-        self.n_features_in_ = X.shape[1]
-        self.n_features_out_ = self._y_transform.n_features_in_
-
-        self._is_setup = True
+        # Delay backend/model initialization until after preprocessing in _validate_input
+        # so that actual transformed shapes drive network construction.
 
     def fit(self, X, y, *, sensitive_features=None):
         """
@@ -702,7 +695,14 @@ class _AdversarialFairness(BaseEstimator):
             check_consistent_length(X, A)
 
         if (not is_fitted) or (reinitialize):
+            # Run early setup to validate args and fit preprocessors
             self.__setup(X, y, A)
+            # Build backend after transforms to capture post-transform shapes
+            self.backendEngine_ = self.backend_(self, X, y, A)
+            # Sklearn-parameters
+            self.n_features_in_ = X.shape[1]
+            self.n_features_out_ = self._y_transform.n_features_in_
+            self._is_setup = True
 
         if not hasattr(self, "classes_"):
             self.classes_ = unique(y)
