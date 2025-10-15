@@ -94,7 +94,7 @@ def fetch_bank_marketing(*, cache=True, data_home=None, as_frame=True, return_X_
 
     # For data_home see
     # https://github.com/scikit-learn/scikit-learn/issues/27447
-    return fetch_openml(
+    result = fetch_openml(
         data_id=1461,
         data_home=str(data_home),
         cache=cache,
@@ -102,3 +102,42 @@ def fetch_bank_marketing(*, cache=True, data_home=None, as_frame=True, return_X_
         return_X_y=return_X_y,
         parser="auto",
     )
+
+    # Canonical UCI feature names for the 16 predictors
+    expected_feature_names = [
+        "age",
+        "job",
+        "marital",
+        "education",
+        "default",
+        "balance",
+        "housing",
+        "loan",
+        "contact",
+        "day",
+        "month",
+        "duration",
+        "campaign",
+        "pdays",
+        "previous",
+        "poutcome",
+    ]
+
+    if return_X_y:
+        X, y = result
+        try:
+            X.columns = expected_feature_names
+        except Exception:
+            pass
+        return X, y
+
+    bunch = result
+    try:
+        bunch.feature_names = expected_feature_names
+    except Exception:
+        pass
+    try:
+        bunch.data.columns = expected_feature_names
+    except Exception:
+        pass
+    return bunch

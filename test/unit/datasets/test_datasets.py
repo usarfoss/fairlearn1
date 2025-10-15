@@ -95,3 +95,26 @@ class TestFairlearnDataset:
     def test_fetch_acs_income_value_error(self):
         with pytest.raises(ValueError):
             fetch_acs_income(states=["XY"])
+
+    def test_fetch_bank_marketing_feature_names(self):
+        dataset = fetch_bank_marketing(as_frame=True)
+        expected = [
+            "age",
+            "job",
+            "marital",
+            "education",
+            "default",
+            "balance",
+            "housing",
+            "loan",
+            "contact",
+            "day",
+            "month",
+            "duration",
+            "campaign",
+            "pdays",
+            "previous",
+            "poutcome",
+        ]
+        assert dataset["feature_names"] == expected
+        assert dataset["data"].columns.to_list() == expected
