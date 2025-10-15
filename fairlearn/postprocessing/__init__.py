@@ -11,3 +11,19 @@ from ._plotting import plot_threshold_optimizer  # noqa: F401
 from ._threshold_optimizer import ThresholdOptimizer  # noqa: F401
 
 __all__ = ["ThresholdOptimizer", "plot_threshold_optimizer"]
+
+# Copyright (c) Microsoft Corporation and Fairlearn contributors.
+# Licensed under the MIT License.
+
+"""
+The :mod:`fairlearn.postprocessing` module contains algorithms for mitigating
+fairness issues through postprocessing of model predictions.
+"""
+
+from ._threshold_optimizer import ThresholdOptimizer
+from ._relaxed_threshold_optimizer import RelaxedThresholdOptimizer
+
+__all__ = [
+    "ThresholdOptimizer",
+    "RelaxedThresholdOptimizer",
+]

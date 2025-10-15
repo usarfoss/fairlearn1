@@ -13,6 +13,12 @@ with open("README.rst", "r") as fh:
 with open("requirements.txt") as f:
     install_requires = [line.strip() for line in f]
 
+# Add additional dependencies for new features
+extras_require = {
+    "preprocessing": ["cvxpy>=1.1.0", "torch>=1.9.0"],
+    "postprocessing": ["cvxpy>=1.1.0"]
+}
+
 setuptools.setup(
     name=fairlearn.__name__,
     version=fairlearn.__version__,
@@ -28,6 +34,7 @@ setuptools.setup(
     packages=setuptools.find_packages(),
     python_requires=">=3.9",
     install_requires=install_requires,
+    extras_require=extras_require,
     classifiers=[
         "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
