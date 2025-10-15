@@ -4,9 +4,26 @@
 """Metrics for measuring fairness."""
 
 from typing import Literal
+import numpy as np
 
 from ._base_metrics import false_positive_rate, selection_rate, true_positive_rate
 from ._metric_frame import MetricFrame
+
+
+def _assert_classification_inputs(y_true, y_pred) -> None:
+    """Validate that inputs look like classification outputs.
+
+    Raises ValueError if y_true or y_pred appear continuous.
+    """
+    y_true_arr = np.asarray(y_true)
+    y_pred_arr = np.asarray(y_pred)
+
+    # Require at most two unique values for classification for both y_true and y_pred
+    # (supports non-binary classification if extended later, but current metrics assume binary)
+    if np.unique(y_true_arr).size > 2:
+        raise ValueError("y_true appears continuous or multi-class; metric is for binary classification")
+    if np.unique(y_pred_arr).size > 2:
+        raise ValueError("y_pred appears continuous; pass discrete predictions, not probabilities")
 
 
 def demographic_parity_difference(
@@ -49,6 +66,7 @@ def demographic_parity_difference(
     float
         The demographic parity difference
     """
+    _assert_classification_inputs(y_true, y_pred)
     sel_rate = MetricFrame(
         metrics=selection_rate,
         y_true=y_true,
@@ -100,6 +118,7 @@ def demographic_parity_ratio(
     float
         The demographic parity ratio
     """
+    _assert_classification_inputs(y_true, y_pred)
     sel_rate = MetricFrame(
         metrics=selection_rate,
         y_true=y_true,
@@ -166,6 +185,7 @@ def equalized_odds_difference(
     float
         The equalized odds difference
     """
+    _assert_classification_inputs(y_true, y_pred)
     if agg not in ["worst_case", "mean"]:
         raise ValueError(f"agg must be one of 'worst_case' or 'mean', got {agg}")
 
@@ -227,6 +247,7 @@ def equalized_odds_ratio(
     float
         The equalized odds ratio
     """
+    _assert_classification_inputs(y_true, y_pred)
     if agg not in ["worst_case", "mean"]:
         raise ValueError(f"agg must be one of 'worst_case' or 'mean', got {agg}")
 
@@ -292,6 +313,7 @@ def equal_opportunity_difference(
     float
         The equal opportunity difference
     """
+    _assert_classification_inputs(y_true, y_pred)
     tpr = MetricFrame(
         metrics=true_positive_rate,
         y_true=y_true,
@@ -343,6 +365,7 @@ def equal_opportunity_ratio(
     float
         The equal opportunity ratio
     """
+    _assert_classification_inputs(y_true, y_pred)
     tpr = MetricFrame(
         metrics=true_positive_rate,
         y_true=y_true,
