@@ -92,13 +92,55 @@ def fetch_bank_marketing(*, cache=True, data_home=None, as_frame=True, return_X_
     if not data_home:
         data_home = pathlib.Path().home() / _DOWNLOAD_DIRECTORY_NAME
 
-    # For data_home see
+    # Fetch from OpenML. For data_home see
     # https://github.com/scikit-learn/scikit-learn/issues/27447
-    return fetch_openml(
+    data_dict = fetch_openml(
         data_id=1461,
         data_home=str(data_home),
         cache=cache,
         as_frame=as_frame,
-        return_X_y=return_X_y,
+        return_X_y=False,
         parser="auto",
     )
+
+    # UCI Bank Marketing feature names (16 features in original dataset)
+    # Reference: UCI repository dataset description
+    uci_feature_names = [
+        "age",
+        "job",
+        "marital",
+        "education",
+        "default",
+        "balance",
+        "housing",
+        "loan",
+        "contact",
+        "day",
+        "month",
+        "duration",
+        "campaign",
+        "pdays",
+        "previous",
+        "poutcome",
+    ]
+
+    # Ensure feature names and (if applicable) DataFrame columns reflect UCI names
+    if as_frame:
+        # Rename columns of data (features only)
+        data_dict["data"].columns = uci_feature_names
+        # Also rename the frame's feature columns while leaving target intact
+        if data_dict.get("frame") is not None:
+            frame = data_dict["frame"]
+            frame_cols = list(frame.columns)
+            # First 16 columns correspond to features in order
+            frame_cols[: len(uci_feature_names)] = uci_feature_names
+            frame.columns = frame_cols
+        data_dict["feature_names"] = uci_feature_names
+    else:
+        data_dict["feature_names"] = uci_feature_names
+
+    # Return according to API
+    if return_X_y:
+        return (data_dict["data"], data_dict["target"])
+
+    return data_dict
