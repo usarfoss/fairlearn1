@@ -370,10 +370,71 @@ with mathematical measures of disparity, see
 :footcite:ct:`Xiang2019legalcompatibility`.
 
 
+.. _assessment_conditional_demographic_disparity:
+
+Conditional Demographic Disparity
+----------------------------------
+
+Conditional Demographic Disparity (CDD) is a fairness metric that measures
+how much a group's selection rate deviates from the overall selection rate,
+normalized by the variance of the overall selection rate. This metric was
+introduced by :footcite:ct:`wachter2020fairness` as a way to quantify
+disparity that accounts for the statistical properties of the overall
+distribution.
+
+Mathematically, CDD is defined as:
+
+.. math::
+
+   CDD = \frac{P(\hat{Y}=1|A=a) - P(\hat{Y}=1)}{P(\hat{Y}=1) \cdot (1 - P(\hat{Y}=1))}
+
+Where:
+
+* :math:`P(\hat{Y}=1|A=a)` is the selection rate for group :math:`a`
+* :math:`P(\hat{Y}=1)` is the overall selection rate
+* The denominator represents the variance of the overall selection rate
+
+CDD values range from -1 to 1:
+
+* **0** indicates no disparity (ideal)
+* **Positive values** indicate the group has a higher selection rate than overall
+* **Negative values** indicate the group has a lower selection rate than overall
+* **Values close to ±1** indicate high disparity
+
+The normalization by variance makes CDD particularly useful when comparing
+disparities across different datasets or scenarios with different base rates.
+Unlike simple differences in selection rates, CDD accounts for the fact that
+the same absolute difference has different relative importance depending on
+the overall selection rate.
+
+Fairlearn provides the :func:`conditional_demographic_disparity` function
+for individual group calculations and the
+:func:`make_conditional_demographic_disparity_metric` helper function
+for integration with :class:`MetricFrame`.
+
+.. doctest:: common_fairness_metrics_code
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> from fairlearn.metrics import make_conditional_demographic_disparity_metric
+    >>> from fairlearn.metrics import MetricFrame
+    >>> cdd_metric = make_conditional_demographic_disparity_metric(y_pred)
+    >>> mf = MetricFrame(
+    ...     metrics={'cdd': cdd_metric},
+    ...     y_true=y_true,
+    ...     y_pred=y_pred,
+    ...     sensitive_features=sf_data
+    ... )
+    >>> print(mf.by_group['cdd'])  # doctest: +SKIP
+    a   -0.444444
+    b    0.000000
+    c    0.222222
+    Name: cdd, dtype: float64
+
+
 Summary
 -------
 
-We have introduced three commonly used fairness metrics in this section,
+We have introduced four commonly used fairness metrics in this section,
 which can be summed up as follows:
 
 * Demographic Parity
@@ -414,6 +475,18 @@ which can be summed up as follows:
       may hold little value. A large imbalance between the positive and negative classes
       will also accentuate any statistical issues related to sensitive groups with low
       membership
+
+* Conditional Demographic Disparity
+
+    * *What it compares:* Normalized deviation of group selection rates from
+      overall selection rate
+
+    * *Reason to use:* When you need to compare disparities across different
+      datasets or base rates, as the normalization makes comparisons more meaningful
+
+    * *Caveats:* Like demographic parity, it ignores true labels and focuses only
+      on predictions. The normalization can make interpretation less intuitive than
+      simple rate differences
 
 
 However, the fact these are common metrics does not make them applicable to any given

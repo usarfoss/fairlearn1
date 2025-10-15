@@ -4,7 +4,7 @@
 import pytest
 from numpy import asarray, issubdtype, ndarray
 
-from fairlearn.adversarial._preprocessor import FloatTransformer
+from fairlearn.adversarial._adversarial_mitigation import _FloatTransformer as FloatTransformer
 from fairlearn.datasets import fetch_adult
 
 
