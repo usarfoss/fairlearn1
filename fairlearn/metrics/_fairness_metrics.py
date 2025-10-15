@@ -6,6 +6,10 @@
 from typing import Literal
 
 from ._base_metrics import false_positive_rate, selection_rate, true_positive_rate
+from ._conditional_demographic_disparity import (
+    conditional_demographic_disparity,
+    make_conditional_demographic_disparity_metric,
+)
 from ._metric_frame import MetricFrame
 
 

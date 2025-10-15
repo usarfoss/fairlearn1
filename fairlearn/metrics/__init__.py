@@ -32,6 +32,8 @@ from ._base_metrics import mean_prediction  # noqa: F401
 from ._base_metrics import selection_rate  # noqa: F401
 from ._base_metrics import true_negative_rate  # noqa: F401
 from ._base_metrics import true_positive_rate  # noqa: F401
+from ._conditional_demographic_disparity import conditional_demographic_disparity  # noqa: F401
+from ._conditional_demographic_disparity import make_conditional_demographic_disparity_metric  # noqa: F401
 from ._fairness_metrics import demographic_parity_difference  # noqa: F401
 from ._fairness_metrics import demographic_parity_ratio  # noqa: F401
 from ._fairness_metrics import equal_opportunity_difference  # noqa: F401
@@ -55,12 +57,14 @@ for _name, _func in _generated_metric_dict.items():
 _core = ["MetricFrame", "make_derived_metric", "plot_model_comparison"]
 
 _fairness = [
+    "conditional_demographic_disparity",
     "demographic_parity_difference",
     "demographic_parity_ratio",
     "equalized_odds_difference",
     "equalized_odds_ratio",
     "equal_opportunity_difference",
     "equal_opportunity_ratio",
+    "make_conditional_demographic_disparity_metric",
 ]
 
 _base_metrics = [
