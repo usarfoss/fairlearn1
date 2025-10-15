@@ -42,6 +42,9 @@ from ._generated_metrics import _generated_metric_dict  # noqa: F401
 from ._make_derived_metric import make_derived_metric  # noqa: F401
 from ._metric_frame import MetricFrame  # noqa: F401
 from ._plot_model_comparison import plot_model_comparison  # noqa: F401
+from ._regression_fairness import group_mean_difference  # noqa: F401
+from ._regression_fairness import group_mae_difference  # noqa: F401
+from ._regression_fairness import group_mse_difference  # noqa: F401
 
 # Add the generated metrics of the form and
 # `<metric>_{difference,ratio,group_min,group_max`
@@ -73,4 +76,10 @@ _base_metrics = [
     "count",
 ]
 
-__all__ = _core + _fairness + _base_metrics + list(sorted(_generated_metric_dict.keys()))
+_regression_fairness = [
+    "group_mean_difference",
+    "group_mae_difference",
+    "group_mse_difference",
+]
+
+__all__ = _core + _fairness + _base_metrics + _regression_fairness + list(sorted(_generated_metric_dict.keys()))
