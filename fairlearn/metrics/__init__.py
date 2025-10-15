@@ -42,6 +42,8 @@ from ._generated_metrics import _generated_metric_dict  # noqa: F401
 from ._make_derived_metric import make_derived_metric  # noqa: F401
 from ._metric_frame import MetricFrame  # noqa: F401
 from ._plot_model_comparison import plot_model_comparison  # noqa: F401
+from ._inequality_metrics import generalized_entropy_index  # noqa: F401
+from ._inequality_metrics import atkinson_index  # noqa: F401
 
 # Add the generated metrics of the form and
 # `<metric>_{difference,ratio,group_min,group_max`
@@ -73,4 +75,9 @@ _base_metrics = [
     "count",
 ]
 
-__all__ = _core + _fairness + _base_metrics + list(sorted(_generated_metric_dict.keys()))
+_inequality = [
+    "generalized_entropy_index",
+    "atkinson_index",
+]
+
+__all__ = _core + _fairness + _base_metrics + _inequality + list(sorted(_generated_metric_dict.keys()))
