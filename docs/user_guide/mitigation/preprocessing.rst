@@ -249,6 +249,141 @@ not provided, the classification error term will not be included in the loss fun
     >>> X_test_transformed = prl.transform(X_test)
 
 
+.. _optimized_preprocessing:
+
+Optimized Preprocessing
+-----------------------
+
+The :class:`OptimizedPreprocessing` algorithm implements the method described in
+"Optimized Pre-Processing for Discrimination Prevention" by Calmon et al. :footcite:`calmon2017optimized`.
+This algorithm transforms the dataset to achieve demographic parity while minimizing
+individual distortions.
+
+The algorithm works by finding an optimal probabilistic transformation that maps
+the original data distribution to a new distribution that satisfies fairness
+constraints. The optimization problem balances two objectives:
+
+1. **Fairness constraint**: Ensures demographic parity by constraining the difference
+   in positive prediction rates between sensitive groups to be within :math:`\epsilon`.
+
+2. **Distortion minimization**: Minimizes the expected individual distortion,
+   measured as the expected distance between original and transformed data points.
+
+Mathematically, the algorithm solves:
+
+.. math::
+
+    \min_{P(X',Y',S'|X,Y,S)} \mathbb{E}[d(X, X')]
+
+subject to:
+
+.. math::
+
+    |P(Y'=1|S'=0) - P(Y'=1|S'=1)| \leq \epsilon
+
+where :math:`d(\cdot, \cdot)` is a distance function measuring individual distortion,
+and :math:`P(X',Y',S'|X,Y,S)` is the probabilistic transformation.
+
+In the example below, we demonstrate the :code:`OptimizedPreprocessing` on a
+synthetic dataset:
+
+.. doctest:: mitigation_preprocessing
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> from fairlearn.preprocessing import OptimizedPreprocessing
+    >>> from sklearn.datasets import make_classification
+    >>> import numpy as np
+    >>> X, y = make_classification(n_samples=100, n_features=4, n_classes=2, random_state=42)
+    >>> sensitive_features = np.random.randint(0, 2, size=100)
+    >>> op = OptimizedPreprocessing(epsilon=0.05, random_state=42)
+    >>> op.fit(X, y, sensitive_features=sensitive_features)
+    OptimizedPreprocessing(random_state=42)
+    >>> X_transformed = op.transform(X)
+    >>> print(f"Original shape: {X.shape}, Transformed shape: {X_transformed.shape}")
+    Original shape: (100, 4), Transformed shape: (100, 4)
+
+The :code:`epsilon` parameter controls the fairness-utility trade-off. Smaller values
+of :code:`epsilon` enforce stricter fairness constraints but may result in higher
+distortion. The algorithm uses constrained optimization to find the optimal
+transformation that satisfies the fairness constraint while minimizing distortion.
+
+Note that this preprocessing method requires both the target variable :code:`y` and
+sensitive features during fitting, as it needs to learn the joint distribution
+:math:`P(X,Y,S)` to construct the optimal transformation.
+
+.. _learning_fair_representations:
+
+Learning Fair Representations
+-----------------------------
+
+The :class:`LearningFairRepresentations` algorithm implements the method described in
+"Learning Fair Representations" by Zemel et al. :footcite:`pmlr-v28-zemel13`.
+This algorithm learns a latent representation that encodes the data well but
+obfuscates information about sensitive attributes, achieving demographic parity.
+
+The algorithm learns :math:`k` prototype vectors and a probabilistic mapping from
+input data to prototypes. The optimization balances three objectives:
+
+1. **Reconstruction accuracy**: Minimizes the error in reconstructing original data
+2. **Prediction accuracy**: Maintains predictive performance (when labels provided)
+3. **Fairness constraint**: Ensures demographic parity across sensitive groups
+
+The objective function is:
+
+.. math::
+
+    A_x \cdot L_x + A_y \cdot L_y + A_z \cdot L_z
+
+where :math:`L_x` is reconstruction loss, :math:`L_y` is prediction loss,
+and :math:`L_z` is the fairness loss measuring demographic parity violations.
+
+In the example below, we demonstrate the :code:`LearningFairRepresentations` on
+the Adult dataset:
+
+.. doctest:: mitigation_preprocessing
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> from fairlearn.preprocessing import LearningFairRepresentations
+    >>> from fairlearn.datasets import fetch_adult
+    >>> from sklearn.model_selection import train_test_split
+    >>> import pandas as pd
+    >>> features_to_keep = ["age", "hours-per-week", "capital-gain", "capital-loss"]
+    >>> raw_data = fetch_adult().frame
+    >>> data, target = (
+    ...     raw_data[features_to_keep + ["race"]],
+    ...     raw_data["class"] == ">50K",
+    ... )
+    >>> data = pd.get_dummies(data)
+    >>> sensitive_features = data["race_White"]
+    >>> X = data[features_to_keep]
+    >>> X_train, X_test, y_train, y_test, sf_train, sf_test = train_test_split(
+    ...     X, target, sensitive_features, test_size=0.3, random_state=42
+    ... )
+    >>> lfr = LearningFairRepresentations(k=5, max_iter=50, random_state=42)
+    >>> lfr.fit(X_train, y_train, sensitive_features=sf_train)
+    LearningFairRepresentations(max_iter=50, random_state=42)
+    >>> X_train_transformed = lfr.transform(X_train)
+    >>> X_test_transformed = lfr.transform(X_test)
+    >>> print(f"Original features: {X_train.shape[1]}, Transformed: {X_train_transformed.shape[1]}")
+    Original features: 4, Transformed: 5
+
+The transformed representation consists of probabilities indicating the similarity
+of each data point to the learned prototypes. This representation preserves
+information needed for prediction while reducing correlation with sensitive attributes.
+
+The algorithm can also be used purely as a transformer (without target labels)
+by omitting the :code:`y` parameter during fitting:
+
+.. doctest:: mitigation_preprocessing
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> lfr_unsupervised = LearningFairRepresentations(k=3, max_iter=50, random_state=42)
+    >>> lfr_unsupervised.fit(X_train, sensitive_features=sf_train)
+    LearningFairRepresentations(k=3, max_iter=50, random_state=42)
+    >>> X_transformed_unsupervised = lfr_unsupervised.transform(X_train)
+    >>> print(f"Unsupervised transformation shape: {X_transformed_unsupervised.shape}")
+    Unsupervised transformation shape: ...
+
 References
 ----------
 
