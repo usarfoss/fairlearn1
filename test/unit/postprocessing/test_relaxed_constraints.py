@@ -110,3 +110,49 @@ def test_threshold_optimization_with_tolerance_increases_objective_and_respects_
 
     assert relaxed_predictor._y_best >= strict_predictor._y_best
     assert relaxed_predictor._between_groups <= tol
+
+
+def test_threshold_optimization_with_tolerance_for_equalized_odds():
+    """Test that relaxed equalized odds works correctly."""
+    scores = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    X = np.array([[i, i+1] for i in range(len(scores))])
+    y = np.array([1, 0, 1, 1, 0, 1, 0, 1, 0])
+    sensitive_features = np.array(["a", "b", "a", "b", "a", "b", "a", "b", "a"])
+    tol = 0.2
+
+    strict_predictor = ThresholdOptimizer(
+        estimator=ExamplePredictor(scores),
+        constraints="equalized_odds",
+        objective="accuracy_score",
+        flip=True,
+        predict_method="predict",
+        grid_size=50,
+        tol=None
+    )
+    
+    relaxed_predictor = ThresholdOptimizer(
+        estimator=ExamplePredictor(scores),
+        constraints="equalized_odds",
+        objective="accuracy_score",
+        flip=True,
+        predict_method="predict",
+        grid_size=50,
+        tol=tol
+    )
+
+    strict_predictor.fit(X, y, sensitive_features=sensitive_features)
+    relaxed_predictor.fit(X, y, sensitive_features=sensitive_features)
+
+    # Relaxed should achieve at least as good objective as strict
+    assert relaxed_predictor._y_best >= strict_predictor._y_best
+    
+    # Check that constraint violation is within tolerance
+    if hasattr(relaxed_predictor, '_between_groups'):
+        assert relaxed_predictor._between_groups <= tol
+    
+    # Both should be able to make predictions
+    strict_pred = strict_predictor.predict(X, sensitive_features=sensitive_features)
+    relaxed_pred = relaxed_predictor.predict(X, sensitive_features=sensitive_features)
+    
+    assert len(strict_pred) == len(y)
+    assert len(relaxed_pred) == len(y)

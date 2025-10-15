@@ -52,6 +52,12 @@ Fairlearn contains the following algorithms for mitigating unfairness:
       - ✔
       - ✔
       - ✘
+   *  - :class:`~fairlearn.preprocessing.LearningFairRepresentations`
+      - Preprocessing algorithm that learns fair representations by mapping
+        data to prototypes while enforcing demographic parity constraints.
+      - ✔
+      - ✔
+      - DP
    *  - :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`
       - An optimization algorithm based on the paper *Mitigating Unwanted Biases*
         *with Adversarial Learning* :footcite:`zhang2018mitigating`. This method trains a neural

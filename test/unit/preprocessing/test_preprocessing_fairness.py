@@ -18,9 +18,9 @@ from fairlearn.metrics import (
     equal_opportunity_difference,
     equalized_odds_difference,
 )
-from fairlearn.preprocessing import CorrelationRemover, PrototypeRepresentationLearner
+from fairlearn.preprocessing import CorrelationRemover, LearningFairRepresentations, PrototypeRepresentationLearner
 
-PreprocessingAlgorithm: TypeAlias = Union[CorrelationRemover, PrototypeRepresentationLearner]
+PreprocessingAlgorithm: TypeAlias = Union[CorrelationRemover, LearningFairRepresentations, PrototypeRepresentationLearner]
 
 
 @dataclass(frozen=True)
@@ -66,12 +66,17 @@ def adult_dataset() -> Dataset:
         raw_data["class"] == ">50K",
     )
     data = pd.get_dummies(data)[features_to_keep + [sensitive_feature_id]]
-    X_train, X_test, y_train, y_test = train_test_split(
-        data, target, test_size=0.2, random_state=0
+    
+    # Split data and sensitive features together
+    X_train, X_test, y_train, y_test, sf_train, sf_test = train_test_split(
+        data[features_to_keep], target, data[sensitive_feature_id], test_size=0.2, random_state=0
     )
+    
+    # Combine train and test sensitive features for compatibility
+    all_sensitive = pd.concat([sf_train, sf_test], ignore_index=True)
 
     return Dataset(
-        sensitive_feature=X_test[sensitive_feature_id],
+        sensitive_feature=all_sensitive,
         X_train=X_train,
         X_test=X_test,
         y_train=y_train,
@@ -94,7 +99,12 @@ def mitigator(request: pytest.FixtureRequest) -> PreprocessingAlgorithm:
 def fairness_comparison_data(
     mitigator: PreprocessingAlgorithm, dataset: Dataset
 ) -> FairnessComparisonData:
-    mitigator.fit(dataset.X_train)
+    # Handle different fit signatures for different algorithms
+    if isinstance(mitigator, LearningFairRepresentations):
+        sf_train = dataset.sensitive_feature.iloc[:len(dataset.X_train)]
+        mitigator.fit(dataset.X_train, dataset.y_train, sensitive_features=sf_train)
+    else:
+        mitigator.fit(dataset.X_train)
     X_train_transformed = mitigator.transform(dataset.X_train)
     X_test_transformed = mitigator.transform(dataset.X_test)
 
@@ -104,7 +114,7 @@ def fairness_comparison_data(
     estimator_without_mitigation.fit(dataset.X_train, dataset.y_train)
 
     return FairnessComparisonData(
-        sensitive_feature=dataset.sensitive_feature,
+        sensitive_feature=dataset.sensitive_feature.iloc[len(dataset.X_train):],
         y_true=dataset.y_test,
         y_pred_without_mitigation=estimator_without_mitigation.predict(dataset.X_test),
         y_pred_with_mitigation=estimator_with_mitigation.predict(X_test_transformed),
@@ -119,6 +129,7 @@ def fairness_comparison_data(
     "mitigator",
     [
         CorrelationRemover(sensitive_feature_ids=["race_White"]),
+        LearningFairRepresentations(k=4, max_iter=10, random_state=42),
         PrototypeRepresentationLearner(n_prototypes=4, max_iter=10),
     ],
     indirect=True,
